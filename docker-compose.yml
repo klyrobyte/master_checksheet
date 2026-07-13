@@ -1,0 +1,28 @@
+services:
+  server:
+    build: 
+      context: .
+      dockerfile: Dockerfile.server
+    container_name: mc_server
+    environment:
+      - PORT=3001
+      # host.docker.internal adalah cara Docker mengakses localhost (Laragon/XAMPP) di Windows Anda
+      - DATABASE_URL=mysql://root:@host.docker.internal:3306/master_checksheet_v2
+      - JWT_SECRET=mc-sugity-jwt-secret-2024-xk92jzpq
+    ports:
+      - "3001:3001"
+    # Mengizinkan container Docker untuk menghubungi host PC (tempat Laragon berjalan)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  client:
+    build:
+      context: .
+      dockerfile: Dockerfile.client
+    container_name: mc_client
+    ports:
+      - "80:80"
+    depends_on:
+      - server
+    restart: unless-stopped

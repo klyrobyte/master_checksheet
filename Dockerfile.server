@@ -1,0 +1,22 @@
+FROM node:18-alpine
+
+WORKDIR /app
+
+# Copy server package files
+COPY server/package*.json ./
+
+# Install dependencies
+RUN npm install
+
+# Copy Prisma schema and generate client
+COPY server/prisma ./prisma/
+RUN npx prisma generate
+
+# Copy the rest of the backend source code
+COPY server/ ./
+
+# Expose backend port
+EXPOSE 3001
+
+# Start server langsung (tanpa migrate karena database sudah ada di Laragon)
+CMD ["npm", "run", "start"]

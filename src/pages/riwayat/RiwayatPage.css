@@ -1,0 +1,219 @@
+/* ─── Stat Row ─── */
+.rw-stat-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.rw-stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.rw-stat-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.rw-stat-value {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.2;
+}
+
+.rw-stat-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 500;
+  margin-top: 2px;
+}
+
+/* ─── Day Group ─── */
+.rw-day-group {
+  margin-bottom: 20px;
+}
+
+.rw-day-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: var(--primary);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+
+.rw-day-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.rw-day-count {
+  font-size: 11px;
+  color: rgba(255,255,255,0.7);
+  font-weight: 500;
+}
+
+/* ─── Table ─── */
+.rw-table-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: none;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  overflow: hidden;
+}
+
+.rw-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.rw-table thead tr {
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.rw-table thead th {
+  padding: 10px 14px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.rw-table tbody tr {
+  border-bottom: 1px solid var(--border);
+  transition: background var(--transition);
+}
+.rw-table tbody tr:last-child { border-bottom: none; }
+.rw-table tbody tr:hover { background: var(--surface-2); }
+
+.rw-table tbody td {
+  padding: 10px 14px;
+  color: var(--text);
+  vertical-align: middle;
+}
+
+.rw-td-nama { font-weight: 600; min-width: 160px; }
+
+.rw-mesin-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--bg-dark);
+  color: var(--text-secondary);
+}
+
+.rw-ok-val { color: var(--ok-dark); font-weight: 700; }
+.rw-ng-val { color: var(--ng-dark); font-weight: 700; }
+
+.rw-status-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  font-size: 11px;
+  font-weight: 700;
+}
+.rw-badge-selesai { background: var(--ok-light); color: var(--ok-dark); }
+.rw-badge-sebagian { background: var(--warning-light); color: var(--warning); }
+.rw-badge-belum { background: var(--ng-light); color: var(--ng-dark); }
+
+/* ─── Empty ─── */
+.rw-empty {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+@media (max-width: 768px) {
+  .rw-stat-row { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ── Riwayat (Timeline style) ── */
+.sv-riwayat-group {
+  margin-bottom: 20px;
+}
+
+.sv-riwayat-date {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted, #6B7280);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border, #E5E7EB);
+}
+
+.sv-riwayat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sv-riwayat-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: #fff;
+  border-radius: 10px;
+  border: 1px solid var(--border, #E5E7EB);
+  gap: 12px;
+}
+
+.sv-rw-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sv-rw-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary, #111827);
+}
+
+.sv-rw-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-muted, #6B7280);
+  flex-wrap: wrap;
+}
+
+.sv-rw-badge {
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge-selesai { background: #DCFCE7; color: #15803D; }
+.badge-draft   { background: #FEF9C3; color: #92400E; }

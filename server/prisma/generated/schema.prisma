@@ -1,0 +1,408 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "./generated"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── SC (Service Center / Wilayah) ───────────────────────────────────────────
+
+model sc {
+  id         String       @id @default(dbgenerated("(uuid())")) @db.Char(36)
+  kode       String       @unique(map: "uq_sc_kode") @db.VarChar(10)
+  nama       String       @db.VarChar(100)
+  lokasi     String       @db.VarChar(100)
+  aktif      Boolean      @default(true)
+  created_at DateTime     @default(now()) @db.DateTime(0)
+  departemen departemen[]
+  users      users[]
+  pic        pic[]
+}
+
+// ─── Departemen ──────────────────────────────────────────────────────────────
+
+model departemen {
+  id         String     @id @default(dbgenerated("(uuid())")) @db.Char(36)
+  sc_id      String     @db.Char(36)
+  kode       String     @db.VarChar(20)
+  nama       String     @db.VarChar(100)
+  aktif      Boolean    @default(true)
+  created_at DateTime   @default(now()) @db.DateTime(0)
+  sc         sc         @relation(fields: [sc_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_dept_sc")
+  area       area[]
+  mesin      mesin[]
+  template   template[]
+  users      users[]
+  pic        pic[]
+
+  @@unique([sc_id, kode], map: "uq_dept_sc_kode")
+}
+
+// ─── Area ────────────────────────────────────────────────────────────────────
+
+model area {
+  id            String     @id @default(dbgenerated("(uuid())")) @db.Char(36)
+  departemen_id String     @db.Char(36)
+  nama          String     @db.VarChar(100)
+  aktif         Boolean    @default(true)
+  created_at    DateTime   @default(now()) @db.DateTime(0)
+  departemen    departemen @relation(fields: [departemen_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_area_dept")
+  mesin         mesin[]
+  users         users[]
+  pic           pic[]
+
+  @@index([departemen_id], map: "fk_area_dept")
+}
+
+// ─── Mesin ───────────────────────────────────────────────────────────────────
+
+model mesin {
+  id            String       @id @default(dbgenerated("(uuid())")) @db.Char(36)
+  departemen_id String       @db.Char(36)
+  area_id       String?      @db.Char(36)
+  kode          String       @db.VarChar(20)
+  nama          String       @db.VarChar(100)
+  tipe          mesin_tipe   @default(mesin)
+  ton           Int?
+  aktif         Boolean      @default(true)
+  created_at    DateTime     @default(now()) @db.DateTime(0)
+  departemen    departemen   @relation(fields: [departemen_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_mesin_dept")
+  area          area?        @relation(fields: [area_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_mesin_area")
+  submission    submission[]
+  part          part[]
+  sisi_foto     sisi_foto[]
+
+  mesin_template mesin_template[]
+
+  @@index([departemen_id], map: "fk_mesin_dept")
+  @@index([area_id], map: "fk_mesin_area")
+}
+
+// ─── Mesin ↔ Template (Penugasan Kategori Checksheet) ─────────────────────────
+
+model mesin_template {
+  id          String   @id @default(dbgenerated("(uuid())")) @db.Char(36)
+  mesin_id    String   @db.Char(36)
+  template_id String   @db.Char(36)
+  created_at  DateTime @default(now()) @db.DateTime(0)
+  mesin       mesin    @relation(fields: [mesin_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_mt_mesin")
+  template    template @relation(fields: [template_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_mt_template")
+
+  @@unique([mesin_id, template_id], map: "uq_mesin_template")
+  @@index([mesin_id], map: "fk_mt_mesin")
+  @@index([template_id], map: "fk_mt_template")
+}
+
+// ─── Part (per Mesin) ────────────────────────────────────────────────────────
+
+model part {
+  id         String      @id @default(dbgenerated("(uuid())")) @db.Char(36)
+  mesin_id   String      @db.Char(36)
+  nama       String      @db.VarChar(100)
+  kode       String?     @db.VarChar(50)
+  aktif      Boolean     @default(true)
+  created_at DateTime    @default(now()) @db.DateTime(0)
+  mesin      mesin       @relation(fields: [mesin_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_part_mesin")
+  sisi_foto  sisi_foto[]
+
+  @@index([mesin_id], map: "fk_part_mesin")
+}
+
+// ─── PIC (Person In Charge) ──────────────────────────────────────────────────
+
+model pic {
+  id            String        @id @default(dbgenerated("(uuid())")) @db.Char(36)
+  nama          String        @db.VarChar(100)
+  nik           String?       @db.VarChar(50)
+  role          pic_role_enum
+  sc_id         String        @db.Char(36)
+  departemen_id String?       @db.Char(36)
+  area_id       String?       @db.Char(36)
+  aktif         Boolean       @default(true)
+  created_at    DateTime      @default(now()) @db.DateTime(0)
+  sc            sc            @relation(fields: [sc_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_pic_sc")
+  departemen    departemen?   @relation(fields: [departemen_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_pic_dept")
+  area          area?         @relation(fields: [area_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_pic_area")
+  submission    submission[]
+
+  @@index([sc_id], map: "fk_pic_sc")
+  @@index([departemen_id], map: "fk_pic_dept")
+  @@index([area_id], map: "fk_pic_area")
+}
+
+// ─── Template ────────────────────────────────────────────────────────────────
+
+model template {
+  id                 String               @id @default(dbgenerated("(uuid())")) @db.Char(36)
+  departemen_id      String               @db.Char(36)
+  nama               String               @db.VarChar(150)
+  deskripsi          String?              @db.Text
+  shift              String?              @db.VarChar(10)
+  tipe_pengisian     String?              @default("awal_tengah_akhir") @db.VarChar(50)
+  nama_part          String?              @db.VarChar(150)
+  no_part            String?              @db.VarChar(100)
+  model              String?              @db.VarChar(100)
+  shot_number        Int?
+  berat_std          Decimal?             @db.Decimal(10, 2)
+  toleransi          Decimal?             @db.Decimal(10, 2)
+  custom_kolom       Json?
+  aktif              Boolean              @default(true)
+  created_by         String?              @db.Char(36)
+  created_at         DateTime             @default(now()) @db.DateTime(0)
+  updated_at         DateTime             @default(now()) @db.DateTime(0)
+  departemen         departemen           @relation(fields: [departemen_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_template_dept")
+  users              users?               @relation(fields: [created_by], references: [id], onUpdate: Restrict, map: "fk_template_creator")
+  template_item      template_item[]
+  template_item_sisi template_item_sisi[]
+  submission         submission[]
+  mesin_template     mesin_template[]
+
+  @@index([departemen_id], map: "fk_template_dept")
+  @@index([created_by], map: "fk_template_creator")
+}
+
+// ─── Template Item ───────────────────────────────────────────────────────────
+
+model template_item {
+  id                 String                   @id @default(dbgenerated("(uuid())")) @db.Char(36)
+  template_id        String                   @db.Char(36)
+  sisi_id            String?                  @db.Char(36)
+  nama               String                   @db.VarChar(150)
+  standar            String                   @default("TIDAK ADA") @db.VarChar(150)
+  tipe_field         template_item_tipe_field @default(ok_ng)
+  satuan             String?                  @db.VarChar(20)
+  opsi               String?                  @db.Text
+  urutan             Int                      @default(0)
+  aktif              Boolean                  @default(true)
+  template           template                 @relation(fields: [template_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_titem_template")
+  template_item_sisi template_item_sisi?      @relation(fields: [sisi_id], references: [id], onDelete: SetNull, onUpdate: Restrict, map: "fk_titem_sisi")
+  submission_item    submission_item[]
+  bnf_item           bnf_item[]
+
+  @@index([template_id], map: "fk_titem_template")
+  @@index([sisi_id], map: "fk_titem_sisi")
+}
+
+// ─── Template Item Sisi (RH/LH/FR/RR view) ──────────────────────────────────
+
+model template_item_sisi {
+  id              String            @id @default(dbgenerated("(uuid())")) @db.Char(36)
+  template_id     String            @db.Char(36)
+  nama_sisi       String            @db.VarChar(50)
+  urutan          Int               @default(0)
+  aktif           Boolean           @default(true)
+  template        template          @relation(fields: [template_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_sisi_template")
+  template_item   template_item[]
+  sisi_foto       sisi_foto[]
+  bnf_item        bnf_item[]
+  submission_item submission_item[]
+
+  @@index([template_id], map: "fk_sisi_template")
+}
+
+// ─── Sisi Foto ───────────────────────────────────────────────────────────────
+
+model sisi_foto {
+  id                    String             @id @default(dbgenerated("(uuid())")) @db.Char(36)
+  template_item_sisi_id String             @db.Char(36)
+  mesin_id              String             @db.Char(36)
+  part_id               String?            @db.Char(36)
+  foto_url              String             @db.Text
+  created_at            DateTime           @default(now()) @db.DateTime(0)
+  template_item_sisi    template_item_sisi @relation(fields: [template_item_sisi_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_sfoto_sisi")
+  mesin                 mesin              @relation(fields: [mesin_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_sfoto_mesin")
+  part                  part?              @relation(fields: [part_id], references: [id], onDelete: SetNull, onUpdate: Restrict, map: "fk_sfoto_part")
+
+  @@index([template_item_sisi_id], map: "fk_sfoto_sisi")
+  @@index([mesin_id], map: "fk_sfoto_mesin")
+  @@index([part_id], map: "fk_sfoto_part")
+}
+
+// ─── Submission ──────────────────────────────────────────────────────────────
+
+model submission {
+  id              String               @id @default(dbgenerated("(uuid())")) @db.Char(36)
+  template_id     String               @db.Char(36)
+  mesin_id        String               @db.Char(36)
+  user_id         String               @db.Char(36)
+  tanggal         DateTime             @default(dbgenerated("(curdate())")) @db.Date
+  shift           submission_shift
+  waktu_cek       submission_waktu_cek
+  nama_part       String?              @db.VarChar(150)
+  model           String?              @db.VarChar(100)
+  shot_number     Int?
+  berat_std       Decimal?             @db.Decimal(10, 2)
+  toleransi       Decimal?             @db.Decimal(10, 2)
+  berat_aktual    Decimal?             @db.Decimal(10, 2)
+  status          submission_status    @default(draft)
+  catatan         String?              @db.Text
+  mulai_at        DateTime             @default(now()) @db.DateTime(0)
+  selesai_at      DateTime?            @db.DateTime(0)
+  pic_role        pic_role_enum?
+  pic_id          String?              @db.Char(36)
+  created_at      DateTime             @default(now()) @db.DateTime(0)
+  template        template             @relation(fields: [template_id], references: [id], onUpdate: Restrict, map: "fk_sub_template")
+  mesin           mesin                @relation(fields: [mesin_id], references: [id], onUpdate: Restrict, map: "fk_sub_mesin")
+  users           users                @relation(fields: [user_id], references: [id], onUpdate: Restrict, map: "fk_sub_user")
+  pic             pic?                 @relation(fields: [pic_id], references: [id], onDelete: SetNull, onUpdate: Restrict, map: "fk_sub_pic")
+  submission_item submission_item[]
+  bnf_item        bnf_item[]
+
+  @@index([template_id], map: "fk_sub_template")
+  @@index([mesin_id], map: "idx_mesin_id")
+  @@index([shift], map: "idx_shift")
+  @@index([status], map: "idx_status")
+  @@index([tanggal], map: "idx_tanggal")
+  @@index([user_id], map: "idx_user_id")
+  @@index([waktu_cek], map: "idx_waktu_cek")
+  @@index([pic_id], map: "idx_sub_pic")
+}
+
+// ─── Submission Item ─────────────────────────────────────────────────────────
+
+model submission_item {
+  id                 String                @id @default(dbgenerated("(uuid())")) @db.Char(36)
+  submission_id      String                @db.Char(36)
+  template_item_id   String                @db.Char(36)
+  sisi_id            String?               @db.Char(36)
+  hasil              submission_item_hasil @default(kosong)
+  nilai_angka        Decimal?              @db.Decimal(10, 2)
+  nilai_teks         String?               @db.Text
+  catatan            String?               @db.Text
+  created_at         DateTime              @default(now()) @db.DateTime(0)
+  submission         submission            @relation(fields: [submission_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_subitem_sub")
+  template_item      template_item         @relation(fields: [template_item_id], references: [id], onUpdate: Restrict, map: "fk_subitem_titem")
+  template_item_sisi template_item_sisi?   @relation(fields: [sisi_id], references: [id], onDelete: SetNull, onUpdate: Restrict, map: "fk_subitem_sisi")
+
+  @@unique([submission_id, template_item_id, sisi_id], map: "uq_sub_item")
+  @@index([template_item_id], map: "fk_subitem_titem")
+  @@index([submission_id], map: "idx_subitem_sub")
+  @@index([sisi_id], map: "fk_subitem_sisi")
+}
+
+// ─── BNF Item (Temuan) ───────────────────────────────────────────────────────
+
+model bnf_item {
+  id                 String             @id @default(dbgenerated("(uuid())")) @db.Char(36)
+  submission_id      String             @db.Char(36)
+  sisi_id            String             @db.Char(36)
+  template_item_id   String?            @db.Char(36)
+  jenis_temuan       String             @db.Char(1)
+  keterangan         String?            @db.Text
+  tap_x              Decimal?           @db.Decimal(5, 4)
+  tap_y              Decimal?           @db.Decimal(5, 4)
+  created_at         DateTime           @default(now()) @db.DateTime(0)
+  submission         submission         @relation(fields: [submission_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_bnf_sub")
+  template_item_sisi template_item_sisi @relation(fields: [sisi_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_bnf_sisi")
+  template_item      template_item?     @relation(fields: [template_item_id], references: [id], onDelete: SetNull, onUpdate: Restrict, map: "fk_bnf_titem")
+
+  @@index([submission_id], map: "fk_bnf_sub")
+  @@index([sisi_id], map: "fk_bnf_sisi")
+  @@index([template_item_id], map: "fk_bnf_titem")
+}
+
+// ─── Users ───────────────────────────────────────────────────────────────────
+
+model users {
+  id            String       @id @default(dbgenerated("(uuid())")) @db.Char(36)
+  nama          String       @db.VarChar(100)
+  nik           String?      @unique(map: "uq_users_nik") @db.VarChar(50)
+  username      String       @unique(map: "uq_users_username") @db.VarChar(100)
+  password_hash String       @db.VarChar(255)
+  role          users_role   @default(operator)
+  sc_id         String?      @db.Char(36)
+  departemen_id String?      @db.Char(36)
+  area_id       String?      @db.Char(36)
+  shift         users_shift?
+  aktif         Boolean      @default(true)
+  created_at    DateTime     @default(now()) @db.DateTime(0)
+  sc            sc?          @relation(fields: [sc_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_users_sc")
+  departemen    departemen?  @relation(fields: [departemen_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_users_dept")
+  area          area?        @relation(fields: [area_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_users_area")
+  submission    submission[]
+  template      template[]
+
+  @@index([sc_id], map: "fk_users_sc")
+  @@index([departemen_id], map: "fk_users_dept")
+  @@index([area_id], map: "fk_users_area")
+}
+
+// ─── Enums ───────────────────────────────────────────────────────────────────
+
+enum mesin_tipe {
+  mesin
+  line
+  area
+}
+
+enum template_item_tipe_field {
+  ok_ng
+  ok_ng_catatan
+  angka
+  dropdown
+  teks
+}
+
+enum submission_item_hasil {
+  ok
+  ng
+  kosong
+}
+
+enum submission_status {
+  draft
+  selesai
+  terlambat
+}
+
+enum submission_shift {
+  A
+  B
+  C
+}
+
+enum submission_waktu_cek {
+  awal
+  tengah
+  akhir
+}
+
+enum users_role {
+  admin
+  gl
+  tl
+  operator
+}
+
+enum users_shift {
+  A
+  B
+}
+
+enum pic_role_enum {
+  TL
+  GL
+  KY
+}
+
+model tipe_jawaban {
+  id         String         @id @default(dbgenerated("(uuid())")) @db.Char(36)
+  nama       String         @db.VarChar(100)
+  aktif      Boolean        @default(true)
+  created_at DateTime       @default(now()) @db.DateTime(0)
+  opsi       opsi_jawaban[]
+}
+
+model opsi_jawaban {
+  id              String       @id @default(dbgenerated("(uuid())")) @db.Char(36)
+  tipe_jawaban_id String       @db.Char(36)
+  label           String       @db.VarChar(50)
+  nilai           String       @db.VarChar(50)
+  urutan          Int          @default(0)
+  tipe_jawaban    tipe_jawaban @relation(fields: [tipe_jawaban_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_opsi_tipe")
+
+  @@index([tipe_jawaban_id], map: "fk_opsi_tipe")
+}

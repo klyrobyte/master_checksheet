@@ -1,0 +1,1 @@
+const { prisma } = require('./src/lib/prisma'); async function main() { try { const res = await prisma.submission.findMany({ include: { submission_item: true } }); console.log('SUCCESS SUB', res.length); } catch (err) { console.error('ERROR', err.message); } finally { await prisma.$disconnect(); } } main();

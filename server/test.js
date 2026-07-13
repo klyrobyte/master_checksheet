@@ -1,0 +1,1 @@
+const { prisma } = require('./src/lib/prisma'); async function main() { try { const res = await prisma.mesin_template.findMany({ where: { template: { aktif: true } } }); console.log('SUCCESS', res.length); } catch (err) { console.error('ERROR', err.message); } finally { await prisma.$disconnect(); } } main();

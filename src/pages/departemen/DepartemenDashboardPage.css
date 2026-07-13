@@ -1,0 +1,394 @@
+.dd-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* ─── Shift Tabs ─── */
+.dd-shift-tabs {
+  display: flex;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 12px;
+}
+
+.dd-shift-btn {
+  padding: 6px 16px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.dd-shift-btn.active {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
+/* ─── Stat Row ─── */
+.dd-stat-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.dd-stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px 20px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+}
+
+.dd-stat-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.dd-stat-value {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1;
+}
+
+.text-success { color: var(--ok-dark); }
+.text-warning { color: var(--warning); }
+.text-danger { color: var(--ng-dark); }
+
+/* ─── Horizontal Scroll CS ─── */
+.dd-section-title {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  color: var(--text);
+}
+
+.dd-cs-scroll {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+
+.dd-cs-scroll::-webkit-scrollbar {
+  height: 6px;
+}
+.dd-cs-scroll::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+
+.dd-cs-card {
+  min-width: 260px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+}
+
+.dd-cs-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 6px;
+  gap: 12px;
+}
+
+.dd-cs-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.3;
+}
+
+.dd-cs-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* ─── Badges ─── */
+.dd-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.badge-success { background: var(--ok-light); color: var(--ok-dark); border: 1px solid #bbf7d0; }
+.badge-warning { background: #ffedd5; color: #c2410c; border: 1px solid #fed7aa; }
+.badge-light-warning { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+.badge-danger { background: var(--ng-light); color: var(--ng-dark); border: 1px solid #fecaca; }
+
+/* ─── Grids ─── */
+.dd-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.dd-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+  display: flex;
+  flex-direction: column;
+}
+
+.dd-card-title {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 16px;
+  color: var(--text);
+}
+
+/* ─── Progress List (Status per area) ─── */
+.dd-progress-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dd-progress-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dd-prog-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.dd-prog-bar {
+  width: 100%;
+  height: 8px;
+  background: #f1f5f9;
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.dd-prog-fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+}
+
+.bg-success { background: var(--ok-dark); }
+.bg-warning { background: #f59e0b; }
+.bg-danger { background: var(--ng-dark); }
+
+/* ─── Chart ─── */
+.dd-chart-wrap {
+  position: relative;
+  flex: 1;
+}
+
+.dd-chart-labels .lbl-abs {
+  position: absolute;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transform: translateX(-50%);
+}
+
+.dd-chart-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-align: center;
+  margin-top: 10px;
+}
+
+/* ─── Operator List ─── */
+.dd-operator-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dd-operator-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.dd-operator-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.dd-op-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  background: #e0f2fe;
+  color: #0284c7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.dd-op-info {
+  flex: 1;
+}
+
+.dd-op-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+
+.dd-op-area {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.dd-op-badge {
+  font-size: 11px;
+  font-weight: 700;
+  border: none !important;
+}
+
+/* ─── Notification List ─── */
+.dd-notif-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dd-notif-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.dd-notif-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-top: 6px;
+  flex-shrink: 0;
+}
+
+.dot-danger { background: var(--ng-dark); }
+.dot-warning { background: #f59e0b; }
+.dot-success { background: var(--ok-dark); }
+
+.dd-notif-content {
+  flex: 1;
+}
+
+.dd-notif-msg {
+  font-size: 13px;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.dd-notif-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* ─── Rekap Table ─── */
+.dd-rekap-card {
+  padding: 0;
+}
+
+.dd-rekap-card .dd-card-title {
+  padding: 20px 20px 0 20px;
+  margin-bottom: 12px;
+}
+
+.dd-filter-tabs {
+  display: flex;
+  gap: 8px;
+  padding: 0 20px 16px 20px;
+}
+
+.dd-filter-btn {
+  padding: 4px 14px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dd-filter-btn.active {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
+.dd-table-wrap {
+  position: relative;
+  border-top: 1px solid var(--border);
+}
+
+.dd-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.dd-table th {
+  padding: 12px 20px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.dd-table td {
+  padding: 14px 20px;
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+}
+
+.dd-table tr:last-child td {
+  border-bottom: none;
+}
+
+.font-semibold {
+  font-weight: 600;
+}
+
+.dd-btn-more {
+  position: absolute;
+  bottom: -16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #fff;
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
