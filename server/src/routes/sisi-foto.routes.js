@@ -45,17 +45,34 @@ if (multer) {
 router.get('/', async (req, res) => {
   try {
     const { template_item_sisi_id, mesin_id } = req.query;
-    if (!template_item_sisi_id || !mesin_id) {
-      return res.status(400).json({ error: 'template_item_sisi_id dan mesin_id wajib disertakan.' });
+    if (!template_item_sisi_id) {
+      return res.status(400).json({ error: 'template_item_sisi_id wajib disertakan.' });
     }
 
-    const data = await prisma.sisi_foto.findMany({
-      where: { template_item_sisi_id, mesin_id },
+    const whereClause = { template_item_sisi_id };
+    if (mesin_id && mesin_id !== 'no-mesin') {
+      whereClause.mesin_id = mesin_id;
+    }
+
+    let data = await prisma.sisi_foto.findMany({
+      where: whereClause,
       include: {
         part: { select: { id: true, nama: true, kode: true } },
       },
       orderBy: { created_at: 'desc' },
     });
+
+    // Fallback: Jika tidak ada foto spesifik untuk mesin_id ini, cari foto berdasarkan template_item_sisi_id
+    if (data.length === 0 && mesin_id && mesin_id !== 'no-mesin') {
+      data = await prisma.sisi_foto.findMany({
+        where: { template_item_sisi_id },
+        include: {
+          part: { select: { id: true, nama: true, kode: true } },
+        },
+        orderBy: { created_at: 'desc' },
+      });
+    }
+
     res.json(data);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -75,11 +92,21 @@ router.post(
   async (req, res) => {
     try {
       const { template_item_sisi_id, mesin_id, part_id } = req.body;
-      if (!template_item_sisi_id || !mesin_id) {
-        return res.status(400).json({ error: 'template_item_sisi_id dan mesin_id wajib diisi.' });
+      if (!template_item_sisi_id) {
+        return res.status(400).json({ error: 'template_item_sisi_id wajib diisi.' });
       }
       if (!req.file) {
         return res.status(400).json({ error: 'File foto wajib disertakan.' });
+      }
+
+      let finalMesinId = mesin_id;
+      if (!finalMesinId || finalMesinId === 'no-mesin') {
+        const firstMesin = await prisma.mesin.findFirst({ select: { id: true } });
+        if (firstMesin) finalMesinId = firstMesin.id;
+      }
+
+      if (!finalMesinId) {
+        return res.status(400).json({ error: 'mesin_id wajib diisi (tidak ada mesin di database).' });
       }
 
       // URL publik foto
@@ -88,7 +115,7 @@ router.post(
       const foto = await prisma.sisi_foto.create({
         data: {
           template_item_sisi_id,
-          mesin_id,
+          mesin_id: finalMesinId,
           part_id: part_id ?? null,
           foto_url,
         },

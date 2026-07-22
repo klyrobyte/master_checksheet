@@ -311,6 +311,92 @@ export default function PdfExportTemplate({
         })}
       </div>
 
+      {/* ── Ringkasan Keterangan NG (posisi dibawah item checksheet & diatas PIC) ── */}
+      <div style={{ marginTop: 24, marginBottom: 16, padding: 12, background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: 8 }}>
+        <div style={{ fontSize: 13, fontWeight: 800, color: '#DC2626', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 6 }}>
+          ⚠️ DAFTAR KETERANGAN TEMUAN NG (AWAL / TENGAH / AKHIR)
+        </div>
+        <div style={{ display: 'flex', gap: 16, justifyContent: 'space-between' }}>
+          {WAKTU.map(w => {
+            const bnfList = bnfByWaktu[w] || [];
+            
+            // Gather item NG entries for timing w
+            const itemNgList = [];
+            viewsToRender.forEach(view => {
+              const vItems = items.filter(i => view.id === 'global' || i.sisi_id === view.id || !i.sisi_id);
+              vItems.forEach((item, idx) => {
+                const key = item.id + '_' + view.id;
+                const val = answers[key]?.[w];
+                const isNumber = item.tipe_field === 'angka';
+                let isPerhitunganItem = false;
+                try { isPerhitunganItem = JSON.parse(item.opsi || '{}').kategori === 'perhitungan'; } catch(e){}
+
+                const isAngkaNg = isNumber && isPerhitunganItem && val && checkIsAngkaNg(val, item, template);
+                const isNgVal = val === 'ng' || (isPerhitunganItem && !isNumber && val === 'ng');
+
+                if (isAngkaNg || isNgVal) {
+                  itemNgList.push({
+                    viewName: view.nama_sisi,
+                    itemNum: idx + 1,
+                    itemName: item.nama,
+                    standar: item.standar,
+                    value: val,
+                    satuan: item.satuan || '',
+                  });
+                }
+              });
+            });
+
+            const hasNg = bnfList.length > 0 || itemNgList.length > 0;
+
+            return (
+              <div key={w} style={{ flex: 1, padding: 10, borderRadius: 6, background: hasNg ? '#FEF2F2' : '#F9FAFB', border: `1px solid ${hasNg ? '#FCA5A5' : '#E5E7EB'}` }}>
+                <div style={{ fontSize: 11, fontWeight: 800, color: hasNg ? '#DC2626' : '#6B7280', marginBottom: 6, textTransform: 'uppercase', display: 'flex', justifyContent: 'space-between' }}>
+                  <span>{WAKTU_LABEL[w]}</span>
+                  {hasNg && <span style={{ background: '#DC2626', color: '#fff', padding: '1px 6px', borderRadius: 4, fontSize: 9, fontWeight: 800 }}>NG</span>}
+                </div>
+
+                {!hasNg ? (
+                  <div style={{ fontSize: 11, color: '#16A34A', fontWeight: 600 }}>✓ Tidak ada temuan NG</div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 11 }}>
+                    {/* Item NG from Checksheet Table */}
+                    {itemNgList.length > 0 && (
+                      <div>
+                        <div style={{ fontWeight: 700, color: '#991B1B', fontSize: 10, marginBottom: 2 }}>[Item Checksheet NG]:</div>
+                        {itemNgList.map((ing, iIdx) => (
+                          <div key={iIdx} style={{ background: '#fff', padding: '4px 6px', borderRadius: 4, border: '1px solid #FECACA', marginBottom: 4 }}>
+                            <span style={{ fontWeight: 700, color: '#DC2626' }}>No. {ing.itemNum} ({ing.viewName}):</span> {ing.itemName}
+                            <div style={{ color: '#4B5563', fontSize: 10, marginTop: 1 }}>Nilai: <strong>{ing.value} {ing.satuan}</strong> (Std: {ing.standar || '—'})</div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Image BNF NG Findings */}
+                    {bnfList.length > 0 && (
+                      <div>
+                        <div style={{ fontWeight: 700, color: '#991B1B', fontSize: 10, marginBottom: 2 }}>[Temuan Foto Gambar]:</div>
+                        {bnfList.map((b, bIdx) => {
+                          const sNama = sisiList.find(s => s.id === b.sisi_id)?.nama_sisi || 'Semua Sisi';
+                          const linkedItem = items.find(i => i.id === b.template_item_id);
+                          return (
+                            <div key={bIdx} style={{ background: '#fff', padding: '4px 6px', borderRadius: 4, border: '1px solid #FECACA', marginBottom: 4 }}>
+                              <span style={{ fontWeight: 700, color: '#DC2626' }}>[{sNama}]</span> {linkedItem ? `No. ${(items.findIndex(i => i.id === linkedItem.id) + 1)} - ${linkedItem.nama}` : ''}
+                              <div style={{ color: '#1F2937', fontWeight: 600, marginTop: 1 }}>{b.keterangan || 'Penandaan NG pada gambar'}</div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
       <div style={{ marginTop: 32, display: 'flex', justifyContent: 'space-between', borderTop: '2px solid #E5E7EB', paddingTop: 20 }}>
         {WAKTU.map(w => {
           const sub = submissions[w];

@@ -400,6 +400,36 @@ export default function TemplateBuilderPage() {
         try { await templateSisiApi.remove(sId); } catch(_) {}
       }
 
+      // ── Upload foto per sisi jika ada foto_file ────────────────────────
+      const assignedMesinArr = Array.from(selectedMesinIds);
+      const targetMesinIds = assignedMesinArr.length > 0
+        ? assignedMesinArr
+        : (mesinList.length > 0 ? [mesinList[0].id] : []);
+
+      for (const s of sisiList) {
+        const realSisiId = sisiMapping[s._uid];
+        if (s.foto_file && realSisiId) {
+          try {
+            if (targetMesinIds.length > 0) {
+              for (const mId of targetMesinIds) {
+                const formData = new FormData();
+                formData.append('foto', s.foto_file);
+                formData.append('template_item_sisi_id', realSisiId);
+                formData.append('mesin_id', mId);
+                await sisiFotoApi.upload(formData);
+              }
+            } else {
+              const formData = new FormData();
+              formData.append('foto', s.foto_file);
+              formData.append('template_item_sisi_id', realSisiId);
+              await sisiFotoApi.upload(formData);
+            }
+          } catch (uploadErr) {
+            console.error('[handleSave] Gagal upload foto sisi:', uploadErr);
+          }
+        }
+      }
+
       // ── 4. Build items payload ─────────────────────────────────────────
       const itemsToSave = items.map((it, idx) => {
         let realSisiId = null;
