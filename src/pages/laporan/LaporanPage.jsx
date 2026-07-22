@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { laporanApi, departemenApi, mesinApi } from '../../services/api';
+import { laporanApi, departemenApi, mesinApi, templateApi, templateSisiApi, sisiFotoApi, submissionApi } from '../../services/api';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import {
@@ -16,6 +16,7 @@ import * as XLSX from 'xlsx';
 import { useAuth } from '../../context/AuthContext';
 import { usePageActions } from '../../context/PageActionsContext';
 import { generateLaporanPDF } from '../../utils/pdfUtils';
+import { exportChecksheetToPDF } from '../../utils/pdfExport';
 import './LaporanPage.css';
 
 const COLORS = ['#22C55E', '#EF4444', '#F59E0B'];
@@ -240,6 +241,80 @@ export default function LaporanPage() {
   function exportPDFPerMesin() {
     if (filteredRawData.length === 0) return;
     generateLaporanPDF(filteredRawData, periodeLabel);
+  }
+
+  async function downloadCombinedPDF(l) {
+    try {
+      const template = await templateApi.detail(l.template_id || l.subs['akhir']?.template_id || l.subs['tengah']?.template_id || l.subs['awal']?.template_id);
+      const sisiData = await templateSisiApi.list(template.id).catch(() => []);
+      const sisiList = Array.isArray(sisiData) ? sisiData : [];
+      
+      const sisiFotos = {};
+      if (sisiList.length > 0 && l.mesin_id) {
+        await Promise.all(sisiList.map(async (si) => {
+          try {
+            const fotos = await sisiFotoApi.list(si.id, l.mesin_id);
+            if (fotos && fotos.length > 0) sisiFotos[si.id] = fotos[0].foto_url;
+          } catch (_) {}
+        }));
+      }
+
+      const answers = {};
+      const bnfByWaktu = {};
+      const submissions = {};
+      const beratAktualMap = {};
+      const shotNumberMap = {};
+
+      for (const w of ['awal', 'tengah', 'akhir']) {
+        const subForWaktu = l.subs[w];
+        if (subForWaktu && subForWaktu.status === 'selesai') {
+          // get the full detail
+          const detail = await submissionApi.detail(subForWaktu.id);
+          submissions[w] = detail;
+          bnfByWaktu[w] = detail.bnf_item || [];
+          beratAktualMap[w] = detail.berat_aktual;
+          shotNumberMap[w] = detail.shot_number;
+
+          (detail.submission_item || []).forEach(it => {
+            const key = it.template_item_id + '_' + (it.sisi_id || 'global');
+            if (!answers[key]) answers[key] = {};
+            let val = null;
+            if (it.nilai_angka != null) val = it.nilai_angka.toString();
+            else if (it.nilai_teks != null && it.nilai_teks !== '') val = it.nilai_teks;
+            else val = it.hasil === 'kosong' ? null : it.hasil;
+            answers[key][w] = val;
+          });
+        }
+      }
+      
+      const anySub = l.subs['akhir'] || l.subs['tengah'] || l.subs['awal'];
+
+      const { blob, filename } = await exportChecksheetToPDF({
+        template,
+        mesin: { id: l.mesin_id, nama: l.mesin },
+        submissions,
+        answers,
+        beratAktualMap,
+        shotNumberMap,
+        bnfByWaktu,
+        sisiList,
+        sisiFotos,
+        shift: l.shift,
+        tanggal: l.tanggal,
+        departemenNama: l.departemen || user?.departemen?.nama,
+        scNama: l.sc || user?.sc?.nama
+      });
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch(e) {
+      console.error(e);
+      alert('Gagal membuat PDF: ' + e.message);
+    }
   }
 
   function exportExcel() {
@@ -616,12 +691,11 @@ export default function LaporanPage() {
                             </tbody>
                           </table>
                           <div style={{ marginTop: 12, display: 'flex', justifyContent: 'flex-end' }}>
-                            <Button variant="dark" size="sm" icon={<RiFilePdfLine />} onClick={() => generateLaporanPDF(
-                              Object.values(l.subs).filter(Boolean), 
-                              new Date(l.tanggal).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
-                            )}>
-                              Download PDF Checksheet
-                            </Button>
+                            {l.status === 'selesai' && (
+                              <Button variant="dark" size="sm" icon={<RiFilePdfLine />} onClick={() => downloadCombinedPDF(l)}>
+                                Download PDF Checksheet
+                              </Button>
+                            )}
                           </div>
                           </div>
                         </td>

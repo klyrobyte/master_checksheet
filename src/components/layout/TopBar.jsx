@@ -69,9 +69,9 @@ export default function TopBar({ onMenuToggle, collapsed }) {
         <span className="topbar-page-sub">{meta.sub}</span>
       </div>
 
-      {/* Per-page action buttons registered via usePageActions() */}
+      {/* Dynamic page actions */}
       {actions && (
-        <div className="topbar-page-actions">
+        <div className="topbar-page-actions" style={{ marginLeft: 'auto', display: 'flex', gap: '8px', alignItems: 'center' }}>
           {actions}
         </div>
       )}

@@ -11,14 +11,14 @@
 import { useState, useEffect, useCallback, useMemo, Fragment } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { mesinTemplateApi, submissionApi, picApi } from '../../services/api';
+import { templateApi, templateSisiApi, sisiFotoApi, mesinTemplateApi, submissionApi, picApi, departemenApi } from '../../services/api';
 import {
   RiSettings3Line, RiCheckLine, RiRefreshLine, RiUserLine, RiTimeLine,
   RiCheckboxCircleLine, RiLoader4Line, RiFilePdfLine, RiAlertLine,
   RiEyeLine, RiShieldCheckLine, RiCloseLine, RiCalendarLine,
   RiBuilding4Line, RiFileList3Line
 } from 'react-icons/ri';
-import { generateChecksheetPDFBlob } from '../../utils/pdfUtils';
+import { exportChecksheetToPDF } from '../../utils/pdfExport';
 import PdfViewerModal from '../../components/ui/PdfViewerModal';
 import './SupervisorPage.css';
 
@@ -75,12 +75,27 @@ export default function SupervisorPage() {
 
   const [filterDate,  setFilterDate]  = useState(todayISO);
   const [filterShift, setFilterShift] = useState(user?.shift || shift.kode);
+  const [filterDept,  setFilterDept]  = useState(user?.departemen_id || '');
+  const [deptList,    setDeptList]    = useState([]);
 
   // Approval Modal State
   const [approvalModal, setApprovalModal] = useState(null); // { card, waktuMap }
   const [picList, setPicList] = useState([]);
   const [selectedPicId, setSelectedPicId] = useState('');
   const [approving, setApproving] = useState(false);
+
+  // Load daftar departemen untuk switcher
+  useEffect(() => {
+    const scId = activeSC || user?.sc_id;
+    departemenApi.list(scId || undefined)
+      .then(list => {
+        const arr = Array.isArray(list) ? list : [];
+        setDeptList(arr);
+        // Jika user punya departemen tetap, set sebagai default
+        if (!filterDept && user?.departemen_id) setFilterDept(user.departemen_id);
+      })
+      .catch(() => setDeptList([]));
+  }, [activeSC, user]);
 
   // Fetch PICs for approval
   useEffect(() => {
@@ -149,44 +164,89 @@ export default function SupervisorPage() {
         return String(pScId) === String(scFilter);
       });
     }
+    // Filter by departemen
+    if (filterDept) {
+      list = list.filter(p => {
+        const mDeptId = p.mesin?.departemen_id || p.mesin?.departemen?.id;
+        const tDeptId = p.template?.departemen_id || p.template?.departemen?.id;
+        const deptId = mDeptId || tDeptId;
+        return String(deptId) === String(filterDept);
+      });
+    }
     return list.filter(p => {
       const tType = p.template?.tipe_pengisian;
       return katObj.tipe.includes(tType);
     });
-  }, [allPairs, katObj, activeSC, user]);
+  }, [allPairs, katObj, activeSC, user, filterDept]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
-  async function handleCetakPDF(card, waktu, sub) {
+  async function handleCetakPDF(card, d) {
     try {
-      const detail = await submissionApi.detail(sub.id);
+      const template = await templateApi.detail(card.templateId);
+      const sisiData = await templateSisiApi.list(template.id).catch(() => []);
+      const sisiList = Array.isArray(sisiData) ? sisiData : [];
+      
+      const sisiFotos = {};
+      if (sisiList.length > 0 && card.mesinId) {
+        await Promise.all(sisiList.map(async (si) => {
+          try {
+            const fotos = await sisiFotoApi.list(si.id, card.mesinId);
+            if (fotos && fotos.length > 0) sisiFotos[si.id] = fotos[0].foto_url;
+          } catch (_) {}
+        }));
+      }
+
       const answers = {};
-      (detail.submission_item || []).forEach(si => {
-        if (!answers[si.template_item_id]) answers[si.template_item_id] = {};
-        answers[si.template_item_id][waktu] =
-          si.hasil === 'ok' ? 'ok' :
-          si.hasil === 'ng' ? 'ng' :
-          si.nilai_angka != null ? String(si.nilai_angka) : null;
-      });
-      const { blob, filename } = await generateChecksheetPDFBlob({
-        template: card.template,
-        mesin:    card.mesin,
-        waktu,
-        shift:    sub.shift,
-        tanggal:  filterDate,
-        operatorNama: sub.users?.nama || '—',
-        operatorNik: detail.users?.nik || null,
-        departemenNama: detail.mesin?.departemen?.nama || user?.departemen?.nama,
-        scNama:   detail.mesin?.departemen?.sc?.nama || user?.sc?.nama,
+      const bnfByWaktu = {};
+      const submissions = {};
+      const beratAktualMap = {};
+      const shotNumberMap = {};
+
+      for (const w of WAKTU_ALL) {
+        if (d.waktuMap[w] && d.waktuMap[w].status === 'selesai') {
+          const detail = await submissionApi.detail(d.waktuMap[w].id);
+          submissions[w] = detail;
+          bnfByWaktu[w] = detail.bnf_item || [];
+          beratAktualMap[w] = detail.berat_aktual;
+          shotNumberMap[w] = detail.shot_number;
+
+          (detail.submission_item || []).forEach(it => {
+            const key = it.template_item_id + '_' + (it.sisi_id || 'global');
+            if (!answers[key]) answers[key] = {};
+            let val = null;
+            if (it.nilai_angka != null) val = it.nilai_angka.toString();
+            else if (it.nilai_teks != null && it.nilai_teks !== '') val = it.nilai_teks;
+            else val = it.hasil === 'kosong' ? null : it.hasil;
+            answers[key][w] = val;
+          });
+        }
+      }
+
+      const anySub = submissions['akhir'] || submissions['tengah'] || submissions['awal'] || {};
+
+      const { blob, filename } = await exportChecksheetToPDF({
+        template,
+        mesin: card.mesin,
+        submissions,
         answers,
-        beratAktual: detail.berat_aktual ? String(detail.berat_aktual) : null,
-        signatureData: detail.ttd_operator || null,
+        beratAktualMap,
+        shotNumberMap,
+        bnfByWaktu,
+        sisiList,
+        sisiFotos,
+        shift: anySub.shift || user?.shift || 'A',
+        tanggal: filterDate,
+        departemenNama: anySub.mesin?.departemen?.nama || user?.departemen?.nama,
+        scNama: anySub.mesin?.departemen?.sc?.nama || user?.sc?.nama
       });
+
       const url = URL.createObjectURL(blob);
       setPdfViewerUrl(url);
       setPdfFileName(filename);
     } catch (e) {
-      console.error('Gagal cetak PDF:', e.message);
+      console.error('Gagal cetak PDF:', e);
+      alert('Gagal cetak PDF: ' + e.message);
     }
   }
 
@@ -232,9 +292,13 @@ export default function SupervisorPage() {
         <div>
           <div className="sv-greeting">{getSalam()}, {user?.nama?.split(' ')[0] || 'Supervisor'}</div>
           <div className="sv-dept-label">
-            {user?.sc?.nama || '—'} · {user?.departemen?.nama || 'Departemen'}
+            {user?.sc?.nama || '—'} · {filterDept
+              ? `Departemen ${deptList.find(d => String(d.id) === String(filterDept))?.nama || user?.departemen?.nama || ''}`
+              : 'Semua Departemen'
+            }
             {user?.area?.nama ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}> · <RiBuilding4Line /> {user.area.nama}</span> : ''}
           </div>
+
           <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>{today}</div>
         </div>
 
@@ -257,6 +321,17 @@ export default function SupervisorPage() {
               <option value="B">Shift B</option>
             </select>
           )}
+          <span style={{ color: 'var(--border)' }}>|</span>
+          <select
+            value={filterDept}
+            onChange={e => setFilterDept(e.target.value)}
+            style={{ border: 'none', background: 'transparent', outline: 'none', color: 'var(--text)', fontWeight: 600, cursor: 'pointer', fontSize: 13 }}
+          >
+            <option value="">Semua Departemen</option>
+            {deptList.map(d => (
+              <option key={d.id} value={String(d.id)}>{d.nama}</option>
+            ))}
+          </select>
           <button onClick={fetchData} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--accent)', display: 'flex', padding: 2 }}>
             <RiRefreshLine style={{ animation: loading ? 'spin 1s linear infinite' : 'none', fontSize: 18 }} />
           </button>
@@ -379,18 +454,6 @@ export default function SupervisorPage() {
                                           <RiTimeLine style={{ fontSize: 11, verticalAlign: 'middle' }} /> {jam}
                                         </span>
                                       )}
-                                      <button
-                                        onClick={() => handleCetakPDF(card, w, sub)}
-                                        style={{
-                                          display: 'flex', alignItems: 'center', gap: 3,
-                                          padding: '2px 8px', borderRadius: 5,
-                                          border: '1px solid #FCA5A5',
-                                          background: '#FEF2F2', color: '#DC2626',
-                                          cursor: 'pointer', fontSize: 11, fontWeight: 600,
-                                        }}
-                                      >
-                                        <RiFilePdfLine style={{ fontSize: 12 }} /> PDF
-                                      </button>
                                     </div>
                                   ) : isDraft ? (
                                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
@@ -439,6 +502,19 @@ export default function SupervisorPage() {
                                   {d.status === 'selesai' && d.isApproved ? <RiCheckLine /> : d.status === 'selesai' && !d.isApproved ? <RiShieldCheckLine /> : <RiSettings3Line />}
                                   {d.status === 'selesai' && d.isApproved ? 'Selesai' : d.status === 'selesai' && !d.isApproved ? 'Approve' : d.status === 'sebagian' ? 'Lanjut' : 'Isi'}
                                 </button>
+                                {d.status === 'selesai' && (
+                                  <button
+                                    onClick={() => handleCetakPDF(card, d)}
+                                    style={{
+                                      display: 'flex', alignItems: 'center', gap: 4, minWidth: 90,
+                                      padding: '5px 10px', borderRadius: 6, fontSize: 11,
+                                      border: '1px solid #FCA5A5', background: '#FEF2F2',
+                                      color: '#DC2626', cursor: 'pointer',
+                                    }}
+                                  >
+                                    <RiFilePdfLine /> Cetak PDF
+                                  </button>
+                                )}
                                 <button
                                   onClick={() => setExpandedCard(isExpanded ? null : card.key)}
                                   style={{
@@ -492,17 +568,6 @@ export default function SupervisorPage() {
                                             </div>
                                             {sub.status === 'selesai' && (
                                               <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 8 }}>
-                                                <button
-                                                  onClick={() => handleCetakPDF(card, w, sub)}
-                                                  style={{
-                                                    display: 'flex', alignItems: 'center', gap: 4,
-                                                    padding: '4px 10px', borderRadius: 5,
-                                                    border: '1px solid #FCA5A5', background: '#FEF2F2',
-                                                    color: '#DC2626', cursor: 'pointer', fontSize: 11, fontWeight: 600,
-                                                  }}
-                                                >
-                                                  <RiFilePdfLine /> Cetak PDF
-                                                </button>
                                                 {!sub.pic_id ? (
                                                   <button
                                                     onClick={() => setApprovalModal({ card, waktuMap: { [w]: sub } })}

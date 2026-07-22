@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { usePageActions } from '../../context/PageActionsContext';
 import { useAuth } from '../../context/AuthContext';
 import { submissionApi } from '../../services/api';
-import { generateLaporanPDF } from '../../utils/pdfUtils';
+import { exportChecksheetToPDF } from '../../utils/pdfExport';
 import {
   RiHistoryLine, RiRefreshLine, RiTimeLine, RiUserLine,
   RiCheckboxCircleLine, RiCalendarLine, RiToolsLine,
@@ -11,6 +11,7 @@ import {
   RiArrowLeftLine, RiEdit2Line, RiAlertLine, RiCheckLine, RiCloseLine
 } from 'react-icons/ri';
 import Badge from '../../components/ui/Badge';
+import { templateApi, templateSisiApi, sisiFotoApi } from '../../services/api';
 import './RiwayatPage.css';
 
 export default function RiwayatPage() {
@@ -77,6 +78,79 @@ export default function RiwayatPage() {
       setExpandDetail(prev => ({ ...prev, [id]: { loading: false, data: detail } }));
     } catch {
       setExpandDetail(prev => ({ ...prev, [id]: { loading: false, data: null } }));
+    }
+  }
+
+  async function downloadCombinedPDF(s) {
+    try {
+      const template = await templateApi.detail(s.template?.id || s.template_id);
+      const sisiData = await templateSisiApi.list(template.id).catch(() => []);
+      const sisiList = Array.isArray(sisiData) ? sisiData : [];
+      
+      const sisiFotos = {};
+      if (sisiList.length > 0 && s.mesin?.id) {
+        await Promise.all(sisiList.map(async (si) => {
+          try {
+            const fotos = await sisiFotoApi.list(si.id, s.mesin.id);
+            if (fotos && fotos.length > 0) sisiFotos[si.id] = fotos[0].foto_url;
+          } catch (_) {}
+        }));
+      }
+
+      const relatedSubs = riwayat.filter(r => r.template_id === (s.template?.id || s.template_id) && r.mesin_id === s.mesin?.id && r.tanggal === s.tanggal && r.shift === s.shift);
+      
+      const answers = {};
+      const bnfByWaktu = {};
+      const submissions = {};
+      const beratAktualMap = {};
+      const shotNumberMap = {};
+
+      for (const w of ['awal', 'tengah', 'akhir']) {
+        const subForWaktu = relatedSubs.find(r => r.waktu_cek === w && r.status === 'selesai');
+        if (subForWaktu) {
+          const detail = await submissionApi.detail(subForWaktu.id);
+          submissions[w] = detail;
+          bnfByWaktu[w] = detail.bnf_item || [];
+          beratAktualMap[w] = detail.berat_aktual;
+          shotNumberMap[w] = detail.shot_number;
+
+          (detail.submission_item || []).forEach(it => {
+            const key = it.template_item_id + '_' + (it.sisi_id || 'global');
+            if (!answers[key]) answers[key] = {};
+            let val = null;
+            if (it.nilai_angka != null) val = it.nilai_angka.toString();
+            else if (it.nilai_teks != null && it.nilai_teks !== '') val = it.nilai_teks;
+            else val = it.hasil === 'kosong' ? null : it.hasil;
+            answers[key][w] = val;
+          });
+        }
+      }
+
+      const { blob, filename } = await exportChecksheetToPDF({
+        template,
+        mesin: s.mesin,
+        submissions,
+        answers,
+        beratAktualMap,
+        shotNumberMap,
+        bnfByWaktu,
+        sisiList,
+        sisiFotos,
+        shift: s.shift,
+        tanggal: s.tanggal,
+        departemenNama: s.mesin?.departemen?.nama || user?.departemen?.nama,
+        scNama: s.mesin?.departemen?.sc?.nama || user?.sc?.nama
+      });
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch(e) {
+      console.error(e);
+      alert('Gagal membuat PDF: ' + e.message);
     }
   }
 
@@ -330,43 +404,30 @@ export default function RiwayatPage() {
                                     </table>
                                     {/* Tombol Download PDF */}
                                     <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                                      <button
-                                        onClick={e => {
-                                          e.stopPropagation();
-                                          generateLaporanPDF([{
-                                            id: s.id,
-                                            tanggal: s.tanggal,
-                                            sc: s.mesin?.departemen?.sc?.kode || '—',
-                                            departemen: s.mesin?.departemen?.nama || '—',
-                                            mesin: s.mesin?.nama || '—',
-                                            mesin_id: s.mesin?.id,
-                                            template: s.template?.nama || '—',
-                                            operator: s.pic?.nama || s.users?.nama || '—',
-                                            shift: s.shift,
-                                            waktu_cek: s.waktu_cek,
-                                            status: s.status,
-                                            items: det.data.submission_item.map(it => ({
-                                              nama_item: it.template_item?.nama,
-                                              standar: it.template_item?.standar,
-                                              hasil: it.hasil,
-                                              nilai_angka: it.nilai_angka,
-                                              nilai_teks: it.nilai_teks,
-                                              catatan: it.catatan,
-                                              satuan: it.template_item?.satuan,
-                                            })),
-                                          }], new Date(s.tanggal).toLocaleDateString('id-ID', {
-                                            day: 'numeric', month: 'long', year: 'numeric',
-                                          }));
-                                        }}
-                                        style={{
-                                          display: 'flex', alignItems: 'center', gap: 6,
-                                          padding: '7px 16px', borderRadius: 8,
-                                          border: '1px solid #FCA5A5', background: '#FEF2F2',
-                                          color: '#DC2626', cursor: 'pointer', fontSize: 13, fontWeight: 600,
-                                        }}
-                                      >
-                                        <RiFilePdfLine /> Download PDF Checksheet
-                                      </button>
+                                      {(() => {
+                                        const relatedSubs = riwayat.filter(r => r.template_id === (s.template?.id || s.template_id) && r.mesin_id === s.mesin?.id && r.tanggal === s.tanggal && r.shift === s.shift);
+                                        const isAllDone = ['awal', 'tengah', 'akhir'].every(w => relatedSubs.some(r => r.waktu_cek === w && r.status === 'selesai'));
+                                        
+                                        if (isAllDone && s.waktu_cek === 'akhir') {
+                                          return (
+                                            <button
+                                              onClick={e => {
+                                                e.stopPropagation();
+                                                downloadCombinedPDF(s);
+                                              }}
+                                              style={{
+                                                display: 'flex', alignItems: 'center', gap: 6,
+                                                padding: '7px 16px', borderRadius: 8,
+                                                border: '1px solid #FCA5A5', background: '#FEF2F2',
+                                                color: '#DC2626', cursor: 'pointer', fontSize: 13, fontWeight: 600,
+                                              }}
+                                            >
+                                              <RiFilePdfLine /> Download PDF Checksheet
+                                            </button>
+                                          );
+                                        }
+                                        return null;
+                                      })()}
                                     </div>
                                   </>
                                 ) : (

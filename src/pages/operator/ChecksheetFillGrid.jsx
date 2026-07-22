@@ -13,7 +13,7 @@ import {
   RiShieldUserLine, RiMapPin2Line, RiDeleteBinLine,
   RiBuilding4Line, RiArrowDownSLine, RiFileList3Line, RiAlertLine
 } from 'react-icons/ri';
-import { generateChecksheetPDFBlob } from '../../utils/pdfUtils';
+import { exportChecksheetToPDF } from '../../utils/pdfExport';
 import PdfViewerModal from '../../components/ui/PdfViewerModal';
 import './ChecksheetFillGrid.css';
 
@@ -424,21 +424,20 @@ export default function ChecksheetFillGrid() {
     const selectedPicObj = picList.find(p => p.id === selectedPicId) || null;
     const picForPdf = savedPic || selectedPicObj;
     try {
-      const { blob, filename } = await generateChecksheetPDFBlob({
+      const { blob, filename } = await exportChecksheetToPDF({
         template,
         mesin,
-        waktu,
+        submissions: existingSubs,
+        answers,
+        beratAktualMap,
+        shotNumberMap,
+        bnfByWaktu,
+        sisiList,
+        sisiFotos,
         shift,
         tanggal: today,
-        operatorNama: picForPdf?.nama || '—',
-        operatorNik: picForPdf?.nik || null,
         departemenNama: template.departemen?.nama || user?.departemen?.nama || null,
         scNama: user?.sc?.nama || null,
-        answers,
-        beratAktual: sub?.berat_aktual || beratAktualMap[waktu],
-        pic: sub?.pic || null,
-        picRole: sub?.pic_role || picRole || null,
-        bnfItems: sub?.bnf_item || [],
       });
       const url = URL.createObjectURL(blob);
       setPdfViewerUrl(url);
@@ -1036,17 +1035,17 @@ export default function ChecksheetFillGrid() {
             />
           </div>
 
-          {/* PDF Buttons untuk semua waktu yang sudah selesai */}
+          {/* PDF Button - tampil jika semua (awal, tengah, akhir) sudah selesai */}
           <div style={{ display: 'flex', gap: 6 }}>
-            {WAKTU.map(w => {
-              const isDone = existingSubs[w]?.status === 'selesai';
-              if (!isDone) return null;
+            {(() => {
+              const allDone = WAKTU.every(w => existingSubs[w]?.status === 'selesai');
+              if (!allDone) return null;
               return (
-                <button key={w} onClick={() => handleCetakPDF(w)} style={{ padding: '4px 10px', borderRadius: 6, background: '#fff', border: '1px solid #D1D5DB', fontSize: 11, fontWeight: 700, color: '#374151', display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer', transition: 'all 0.2s', boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }} onMouseOver={e => { e.currentTarget.style.background = '#F9FAFB'; e.currentTarget.style.borderColor = '#9CA3AF'; }} onMouseOut={e => { e.currentTarget.style.background = '#fff'; e.currentTarget.style.borderColor = '#D1D5DB'; }}>
-                  <RiFilePdfLine size={14} color="#EF4444" /> PDF {WAKTU_LABEL[w]}
+                <button onClick={() => handleCetakPDF('akhir')} style={{ padding: '4px 10px', borderRadius: 6, background: '#fff', border: '1px solid #D1D5DB', fontSize: 11, fontWeight: 700, color: '#374151', display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer', transition: 'all 0.2s', boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }} onMouseOver={e => { e.currentTarget.style.background = '#F9FAFB'; e.currentTarget.style.borderColor = '#9CA3AF'; }} onMouseOut={e => { e.currentTarget.style.background = '#fff'; e.currentTarget.style.borderColor = '#D1D5DB'; }}>
+                  <RiFilePdfLine size={14} color="#EF4444" /> Cetak PDF
                 </button>
               );
-            })}
+            })()}
           </div>
         </div>
       </div>

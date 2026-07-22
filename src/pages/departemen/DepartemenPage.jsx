@@ -7,6 +7,7 @@ import {
   RiToolsLine, RiPencilLine, RiRefreshLine, RiCheckLine, RiCloseLine,
   RiBuilding4Line, RiTeamLine, RiBankLine, RiAlertLine
 } from 'react-icons/ri';
+import { getAllKategori } from '../../utils/kategoriUtils';
 import './DepartemenPage.css';
 
 function getDeptIcon(nama = '') {
@@ -68,7 +69,7 @@ export default function DepartemenPage() {
           setForm(f => ({ ...f, sc_id: active.id }));
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [activeSC]);
 
   useEffect(() => { fetchDepts(); }, [fetchDepts]);
@@ -80,7 +81,7 @@ export default function DepartemenPage() {
       </button>
     );
     return () => clearActions();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scList]);
 
   // ── CRUD ──────────────────────────────────────────────────────────────
@@ -107,10 +108,10 @@ export default function DepartemenPage() {
     setFormError('');
     try {
       if (editTarget) {
-        await departemenApi.update(editTarget.id, { kode: form.kode.toUpperCase().trim(), nama: form.nama.trim(), areas: form.areas.split(',').map(a=>a.trim()).filter(Boolean) });
+        await departemenApi.update(editTarget.id, { kode: form.kode.toUpperCase().trim(), nama: form.nama.trim(), areas: form.areas.split(',').map(a => a.trim()).filter(Boolean) });
         setEditTarget(null);
       } else {
-        await departemenApi.create({ sc_id: form.sc_id, kode: form.kode.toUpperCase().trim(), nama: form.nama.trim(), areas: form.areas.split(',').map(a=>a.trim()).filter(Boolean) });
+        await departemenApi.create({ sc_id: form.sc_id, kode: form.kode.toUpperCase().trim(), nama: form.nama.trim(), areas: form.areas.split(',').map(a => a.trim()).filter(Boolean) });
         setShowAdd(false);
       }
       setForm(EMPTY_FORM);
@@ -158,7 +159,7 @@ export default function DepartemenPage() {
     if (draggedEl) draggedEl.classList.remove('dragging');
 
     if (draggedIdx === null || draggedIdx === dropIdx) return;
-    
+
     const nextFiltered = [...filtered];
     const item = nextFiltered.splice(draggedIdx, 1)[0];
     nextFiltered.splice(dropIdx, 0, item);
@@ -187,103 +188,72 @@ export default function DepartemenPage() {
   const totalMesin = depts.reduce((a, d) => a + (d._count?.mesin || 0), 0);
   const totalTemplate = depts.reduce((a, d) => a + (d._count?.template || 0), 0);
 
+  const kategoriList = getAllKategori();
+
+  function getTemplateBreakdown(templates) {
+    if (!templates || templates.length === 0) return <span style={{ color: 'var(--text-muted)' }}>—</span>;
+    const counts = {};
+    const categoryInfo = {};
+    
+    templates.forEach(t => {
+      const tipe = t.tipe_pengisian || 'awal_tengah_akhir';
+      let kat = kategoriList.find(k => (k.tipe_db_arr && k.tipe_db_arr.includes(tipe)) || k.tipe_db === tipe);
+      const label = kat ? kat.label : 'Lainnya';
+      
+      if (!counts[label]) {
+        counts[label] = 0;
+        categoryInfo[label] = kat || { color: '#6B7280', bg: '#F3F4F6' };
+      }
+      counts[label]++;
+    });
+
+    return (
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+        {Object.entries(counts).map(([lbl, cnt]) => {
+          const info = categoryInfo[lbl];
+          const bgColor = info.bg || (info.color + '15');
+          const borderColor = info.color + '40';
+          
+          return (
+            <div 
+              key={lbl} 
+              style={{ 
+                display: 'inline-flex', 
+                alignItems: 'center', 
+                gap: '6px',
+                fontSize: '11px', 
+                fontWeight: 600, 
+                background: bgColor, 
+                color: info.color,
+                padding: '2px 4px 2px 8px', 
+                borderRadius: '12px',
+                border: `1px solid ${borderColor}`,
+                whiteSpace: 'nowrap'
+              }}
+              title={lbl}
+            >
+              <span style={{ maxWidth: '120px', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {lbl.replace('Checksheet ', '')}
+              </span>
+              <span style={{ 
+                background: info.color, 
+                color: '#fff', 
+                padding: '1px 5px', 
+                borderRadius: '10px', 
+                fontSize: '10px' 
+              }}>
+                {cnt}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
   return (
     <div className="page-wrap">
-
-      {/* Stat cards */}
-      <div className="dept-stat-row">
-        <div className="dept-stat-card">
-          <div className="dept-stat-icon" style={{ background: '#EFF6FF', color: '#3B82F6' }}>
-            <RiBuildingLine />
-          </div>
-          <div>
-            <div className="dept-stat-value">{depts.length}</div>
-            <div className="dept-stat-label">Total Departemen</div>
-          </div>
-        </div>
-        <div className="dept-stat-card">
-          <div className="dept-stat-icon" style={{ background: '#F5F3FF', color: '#7C3AED' }}>
-            <RiToolsLine />
-          </div>
-          <div>
-            <div className="dept-stat-value">{totalMesin}</div>
-            <div className="dept-stat-label">Total Mesin / Area</div>
-          </div>
-        </div>
-        <div className="dept-stat-card">
-          <div className="dept-stat-icon" style={{ background: '#F0FDF4', color: '#16A34A' }}>
-            <RiBankLine />
-          </div>
-          <div>
-            <div className="dept-stat-value">{scList.length}</div>
-            <div className="dept-stat-label">Supply Chain</div>
-          </div>
-        </div>
-        <div className="dept-stat-card">
-          <div className="dept-stat-icon" style={{ background: '#FFF7ED', color: '#EA580C' }}>
-            <RiCheckLine />
-          </div>
-          <div>
-            <div className="dept-stat-value">{totalTemplate}</div>
-            <div className="dept-stat-label">Template Checksheet</div>
-          </div>
-        </div>
-      </div>
-
       {error && <div className="dd-error-box"><RiAlertLine style={{ verticalAlign: 'middle', marginRight: 4 }} /> {error}</div>}
-
-      {/* Cards Grid */}
-      <div className="dept-cards-grid">
-        {loading && depts.length === 0 && (
-          <div className="dept-empty">
-            <RiRefreshLine size={28} style={{ animation: 'spin 1s linear infinite' }} />
-            <p>Memuat departemen...</p>
-          </div>
-        )}
-
-        {!loading && filtered.length === 0 && (
-          <div className="dept-empty">
-            <RiBuildingLine size={28} />
-            <p>Belum ada departemen. Klik <strong>Tambah Departemen</strong> untuk memulai.</p>
-          </div>
-        )}
-
-        {filtered.map((d, idx) => (
-          <div 
-            key={d.id} 
-            className={`dept-card ${!d.aktif ? 'dept-card-inactive' : ''}`}
-            draggable
-            onDragStart={(e) => handleDragStart(e, idx)}
-            onDragOver={handleDragOver}
-            onDrop={(e) => handleDrop(e, idx)}
-            onDragEnd={handleDragEnd}
-            style={{ cursor: 'grab' }}
-          >
-            <div className="dept-card-icon" style={{ cursor: 'grab' }}>{getDeptIcon(d.nama)}</div>
-            <div className="dept-card-body">
-              <div className="dept-card-nama">{d.nama}</div>
-              <div className="dept-card-kode">{d.kode}</div>
-              <div className="dept-card-sc">{d.sc?.kode} — {d.sc?.nama}</div>
-              <div className="dept-card-meta">
-                <span className="dept-meta-item">
-                  <RiToolsLine /> {d._count?.mesin || 0} Mesin
-                </span>
-                <span className="dept-meta-item">
-                  <RiCheckLine /> {d._count?.template || 0} Template
-                </span>
-              </div>
-            </div>
-            <div className="dept-card-actions">
-              <button className="dept-card-edit" onClick={() => openEdit(d)} title="Edit">
-                <RiPencilLine />
-              </button>
-              <button className="dept-card-delete" onClick={() => setDeleteTarget(d)} title="Hapus">
-                <RiDeleteBinLine />
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
 
       {/* Table */}
       <div className="dept-table-wrap">
@@ -319,7 +289,7 @@ export default function DepartemenPage() {
                 </td>
                 <td><span className="dept-sc-badge">{d.sc?.kode}</span></td>
                 <td>{d._count?.mesin || 0}</td>
-                <td>{d._count?.template || 0}</td>
+                <td style={{ minWidth: 180 }}>{getTemplateBreakdown(d.template)}</td>
                 <td>
                   <span className={`dept-status-badge ${d.aktif ? 'aktif' : 'nonaktif'}`}>
                     {d.aktif ? 'Aktif' : 'Nonaktif'}
@@ -351,7 +321,7 @@ export default function DepartemenPage() {
             </div>
             <form className="dept-modal-body" onSubmit={handleSave}>
               <div className="form-group">
-                <label className="form-label">Supply Chain (SC) <span style={{ color: 'red' }}>*</span></label>
+                <label className="form-label">Departement (SC) <span style={{ color: 'red' }}>*</span></label>
                 <select
                   className="form-control"
                   value={form.sc_id}

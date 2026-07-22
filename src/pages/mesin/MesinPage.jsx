@@ -215,10 +215,17 @@ export default function MesinPage() {
       {isAdmin ? (
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 16, flexWrap: 'wrap' }}>
           <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', minWidth: 72 }}>Filter Dept:</span>
-          <button onClick={() => setFilterDept('')} style={{ padding: '4px 12px', borderRadius: 20, border: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 600, background: !filterDept ? 'var(--accent, #3B82F6)' : 'var(--bg-dark)', color: !filterDept ? '#fff' : 'var(--text)', transition: 'background 0.15s' }}>Semua Dept</button>
-          {deptList.map(d => (
-            <button key={d.id} onClick={() => setFilterDept(d.id)} style={{ padding: '4px 12px', borderRadius: 20, border: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 600, background: filterDept === d.id ? 'var(--accent, #3B82F6)' : 'var(--bg-dark)', color: filterDept === d.id ? '#fff' : 'var(--text)', transition: 'background 0.15s' }}>{d.nama}</button>
-          ))}
+          <select 
+            value={filterDept} 
+            onChange={(e) => setFilterDept(e.target.value)}
+            className="form-control"
+            style={{ minWidth: 200, fontSize: 13, height: 36 }}
+          >
+            <option value="">Semua Dept</option>
+            {deptList.map(d => (
+              <option key={d.id} value={d.id}>{d.nama}</option>
+            ))}
+          </select>
           <span style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{data.length} mesin ditemukan</span>
         </div>
       ) : (

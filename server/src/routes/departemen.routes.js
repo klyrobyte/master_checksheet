@@ -24,6 +24,7 @@ router.get('/', async (req, res) => {
       include: {
         sc: { select: { id: true, kode: true, nama: true } },
         area: { where: { aktif: true } },
+        template: { where: { aktif: true }, select: { tipe_pengisian: true } },
         _count: { select: { mesin: true, template: true, users: true } },
       },
       orderBy: [{ sc: { kode: 'asc' } }, { kode: 'asc' }],
